@@ -5,7 +5,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/src/server.js",
+    "jmdict:import": "tsx scripts/import-jmdict.ts",
+    "grammar:import": "tsx scripts/import-openjlpt-grammar.ts"
   },
   "keywords": [],
   "author": "",

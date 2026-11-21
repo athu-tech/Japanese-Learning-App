@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE JMdict [
+  <!ENTITY n "noun">
+  <!ENTITY exp "expressions (phrases, clauses, etc.)">
+]>
+<JMdict created="2026-10-17" version="1.10">
+  <entry>
+    <ent_seq>900001</ent_seq>
+    <k_ele><keb>学校</keb><ke_pri>news1</ke_pri></k_ele>
+    <k_ele><keb>學校</keb><ke_inf>old form</ke_inf></k_ele>
+    <r_ele><reb>がっこう</reb><re_pri>news1</re_pri></r_ele>
+    <r_ele><reb>まなびや</reb><re_restr>学校</re_restr></r_ele>
+    <sense><pos>&n;</pos><gloss>school &amp; education</gloss><gloss g_type="fig">school building</gloss><xref type="see" seq="900002">学び</xref></sense>
+    <sense><pos>&exp;</pos><gloss xml:lang="eng">a school</gloss><lsource xml:lang="eng">school</lsource></sense>
+  </entry>
+  <entry>
+    <ent_seq>900002</ent_seq>
+    <r_ele><reb>まなび</reb><re_nokanji/></r_ele>
+    <sense><pos>&n;</pos><gloss>learning</gloss></sense>
+  </entry>
+</JMdict>

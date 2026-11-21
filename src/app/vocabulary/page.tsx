@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EditorialHeading } from "../components/editorial";
+import DictionaryLookup from "../components/dictionary-lookup";
 
 type VocabularyEntry = {
   id: number;
@@ -27,6 +29,8 @@ type StudySession = {
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+const DAILY_LIMIT_KEY = "dailyStudyLimits";
+function getDailyWordLimit() { try { const limits = JSON.parse(localStorage.getItem(DAILY_LIMIT_KEY) ?? "{}"); return Number.isInteger(limits.vocabulary) ? Math.max(0, Math.min(50, limits.vocabulary)) : 10; } catch { return 10; } }
 
 export default function VocabularyPage() {
   const [cards, setCards] = useState<StudyCard[]>([]);
@@ -43,16 +47,21 @@ export default function VocabularyPage() {
   const [level, setLevel] = useState<"N5" | "N4" | "N3">("N5");
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadCards() {
       setLoading(true);
       setError("");
       setFinished(false);
+      setCards([]);
+      setCurrentIndex(0);
+      setDailyProgress(null);
+      setRevealed(false);
       setLevelVocabularyCount(null);
 
       try {
         const [response, vocabularyResponse] = await Promise.all([
-          fetch(`${API_URL}/api/vocabulary/study?level=${level}`),
-          fetch(`${API_URL}/api/vocabulary?level=${level}`),
+          fetch(`${API_URL}/api/vocabulary/study?level=${level}&limit=${getDailyWordLimit()}`, { signal: controller.signal }),
+          fetch(`${API_URL}/api/vocabulary?level=${level}`, { signal: controller.signal }),
         ]);
         if (!response.ok || !vocabularyResponse.ok) {
           throw new Error("Failed to load vocabulary");
@@ -62,6 +71,7 @@ export default function VocabularyPage() {
           response.json() as Promise<StudySession>,
           vocabularyResponse.json() as Promise<VocabularyEntry[]>,
         ]);
+        if (controller.signal.aborted) return;
         const queue: StudyCard[] = [
           ...session.dueCards.map((card) => ({
             ...card,
@@ -79,14 +89,16 @@ export default function VocabularyPage() {
         setCurrentIndex(0);
         setRevealed(false);
         setFinished(queue.length === 0);
-      } catch {
+      } catch (loadError) {
+        if (loadError instanceof Error && loadError.name === "AbortError") return;
         setError("Couldn't load vocabulary. Check the backend and database.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     void loadCards();
+    return () => controller.abort();
   }, [level]);
 
   const currentCard = cards[currentIndex];
@@ -112,7 +124,7 @@ export default function VocabularyPage() {
       const response = await fetch(`${API_URL}/api/reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vocabularyId: currentCard.id, rating }),
+        body: JSON.stringify({ vocabularyId: currentCard.id, rating, dailyNewWordLimit: getDailyWordLimit() }),
       });
 
       if (response.status === 409) {
@@ -140,12 +152,12 @@ export default function VocabularyPage() {
   }
 
   if (loading) {
-    return <main className="p-8"><p className="loading-state">Loading vocabulary...</p></main>;
+    return <main className="page-shell"><p className="loading-state">Loading vocabulary...</p></main>;
   }
 
   if (finished) {
     return (
-      <main className="mx-auto max-w-2xl space-y-5 p-6 md:p-8">
+      <main className="page-shell study-shell">
         <header className="space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
             Daily practice
@@ -177,7 +189,9 @@ export default function VocabularyPage() {
           <DailyProgressCard progress={dailyProgress} />
         </header>
 
-        <section className="space-y-3 rounded-xl border p-8 text-center">
+        <DictionaryLookup />
+
+        <section className="surface-panel space-y-3 text-center">
           <p className="text-4xl">🎉</p>
           <h2 className="text-2xl font-bold">
             {levelVocabularyCount === 0
@@ -196,7 +210,7 @@ export default function VocabularyPage() {
 
   if (!currentCard) {
     return (
-      <main className="mx-auto max-w-2xl space-y-5 p-6 md:p-8">
+      <main className="page-shell study-shell">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
           Daily practice
         </p>
@@ -218,12 +232,8 @@ export default function VocabularyPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6 md:p-8">
-      <header>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-          Daily practice
-        </p>
-        <h1 className="text-3xl font-bold">Vocabulary</h1>
+    <main className="page-shell study-shell">
+      <EditorialHeading eyebrow="Daily practice" title="Vocabulary" description="Due reviews come first. New words use your daily allowance.">
         <div className="flex items-center gap-3">
           <label htmlFor="vocabulary-level" className="font-medium">
             JLPT Level
@@ -241,11 +251,10 @@ export default function VocabularyPage() {
             <option value="N3">N3 — Intermediate</option>
           </select>
         </div>
-        <p className="mt-2 text-gray-500">
-          Due reviews come first. New words use your daily allowance.
-        </p>
         <DailyProgressCard progress={dailyProgress} />
-      </header>
+      </EditorialHeading>
+
+      <DictionaryLookup />
 
       {error && (
         <div
@@ -273,16 +282,15 @@ export default function VocabularyPage() {
         </span>
       </div>
 
-      <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+      <div className="study-progress" role="progressbar" aria-label="Study session progress" aria-valuenow={currentIndex + 1} aria-valuemin={0} aria-valuemax={cards.length}>
         <div
-          className="h-full rounded-full bg-emerald-700 transition-all"
           style={{ width: `${((currentIndex + 1) / cards.length) * 100}%` }}
         />
       </div>
 
-      <section className="space-y-6 rounded-xl border p-6 md:p-8">
-        <div className="py-6 text-center">
-          <h2 className="text-5xl font-medium">{currentCard.word}</h2>
+      <section className="surface-panel space-y-6">
+        <div className="study-prompt">
+          <h2 lang="ja">{currentCard.word}</h2>
         </div>
 
         {!revealed ? (
@@ -293,7 +301,7 @@ export default function VocabularyPage() {
             Reveal answer
           </button>
         ) : (
-          <div className="space-y-5">
+          <div className="study-answer space-y-5">
             <div className="rounded-lg bg-gray-100 p-5 text-gray-900">
               <p className="text-lg">{currentCard.reading}</p>
               <p className="mt-1 text-xl font-semibold">
@@ -316,13 +324,13 @@ export default function VocabularyPage() {
             <p className="text-sm text-gray-500">
               How well did you remember this word?
             </p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="rating-grid grid grid-cols-2 gap-3 sm:grid-cols-4">
               {(["Again", "Hard", "Good", "Very good"] as const).map(
                 (rating) => (
                   <button
                     key={rating}
                     disabled={saving}
-                    className="rounded-lg border px-4 py-3 font-medium transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
+                    className={`rating-${rating === "Very good" ? "easy" : rating.toLowerCase()} rounded-lg border px-4 py-3 font-medium transition disabled:opacity-50`}
                     onClick={() => handleReview(rating)}
                   >
                     {saving ? "Saving..." : rating}

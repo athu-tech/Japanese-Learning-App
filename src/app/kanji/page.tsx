@@ -1,217 +1,62 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { EditorialHeading } from "../components/editorial";
 
-type KanjiEntry = {
-  id: number;
-  character: string;
-  meaning: string;
-  onyomi: string | null;
-  kunyomi: string | null;
-  example: string | null;
-  example_meaning: string | null;
-  status: "Not started" | "Learning" | "Learned";
-};
-
+type KanjiEntry = { id: number; character: string; meaning: string; onyomi: string | null; kunyomi: string | null; example: string | null; example_meaning: string | null };
+type Rating = "Again" | "Hard" | "Good" | "Very good";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+const LIMIT_KEY = "dailyStudyLimits";
+function readLimit() { try { const value = JSON.parse(localStorage.getItem(LIMIT_KEY) ?? "{}"); return Number.isInteger(value.kanji) ? value.kanji : 5; } catch { return 5; } }
 
 export default function KanjiPage() {
-  const [kanji, setKanji] = useState<KanjiEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [level, setLevel] = useState<"N5" | "N4" | "N3">("N5");
-  const [revealed, setRevealed] = useState<number | null>(null);
+  const [queue, setQueue] = useState<(KanjiEntry & { studyType: "due" | "new" })[]>([]);
+  const [index, setIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [progress, setProgress] = useState<{dailyNewKanjiLimit:number;newKanjiStudiedToday:number;newKanjiRemaining:number}|null>(null);
 
-  useEffect(() => {
-    async function fetchKanji() {
-      try {
-        const response = await fetch(`${API_URL}/api/kanji?level=${level}`);
-
-        if (!response.ok) {
-          throw new Error("Failed to load kanji");
-        }
-
-        const data: KanjiEntry[] = await response.json();
-        setKanji(data);
-      } catch {
-        setError("Couldn't load kanji. Is the backend running?");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchKanji();
-  }, [level]);
-
-  async function updateStatus(id: number, status: KanjiEntry["status"]) {
-    const previous = kanji;
-    setError("");
-
-    setKanji((items) =>
-      items.map((item) => (item.id === id ? { ...item, status } : item)),
-    );
-
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true); setError("");
+    setQueue([]); setProgress(null); setIndex(0); setRevealed(false);
     try {
-      const response = await fetch(`${API_URL}/api/kanji/${id}/progress`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to save progress");
-      }
-    } catch {
-      setKanji(previous);
-      setError("Couldn't save progress. Please try again.");
-    }
+      const response = await fetch(`${API_URL}/api/kanji/study?level=${level}&limit=${readLimit()}`, { signal });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (signal?.aborted) return;
+      setQueue([...data.dueCards.map((card: KanjiEntry) => ({...card, studyType:"due" as const})), ...data.newCards.map((card: KanjiEntry) => ({...card, studyType:"new" as const}))]);
+      setProgress(data.dailyProgress); setIndex(0); setRevealed(false);
+    } catch (loadError) { if (loadError instanceof Error && loadError.name === "AbortError") return; setError("Couldn’t load kanji. Check that the backend is running and the kanji review migration has been applied."); }
+    finally { if (!signal?.aborted) setLoading(false); }
+  }, [level]);
+  useEffect(() => { const controller=new AbortController(); const timeout=window.setTimeout(()=>void load(controller.signal),0); return ()=>{window.clearTimeout(timeout);controller.abort();}; }, [load]);
+  async function rate(rating: Rating) {
+    const card = queue[index]; if (!card || saving) return;
+    setSaving(true); setError("");
+    try {
+      const response = await fetch(`${API_URL}/api/kanji/reviews`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kanjiId:card.id,rating,dailyNewKanjiLimit:readLimit()})});
+      if (!response.ok) { const result=await response.json().catch(()=>null); throw new Error(result?.error ?? "Couldn’t save this review."); }
+      const result=await response.json(); setProgress(result.dailyProgress); setIndex(index+1); setRevealed(false);
+    } catch (err) { setError(err instanceof Error ? err.message : "Couldn’t save this review."); }
+    finally { setSaving(false); }
   }
 
-  const learnedCount = kanji.filter((item) => item.status === "Learned").length;
-
-  const learningCount = kanji.filter(
-    (item) => item.status === "Learning",
-  ).length;
-
-  if (loading) {
-    return <main className="p-8"><p className="loading-state">Loading kanji...</p></main>;
-  }
-
-  return (
-    <main className="mx-auto max-w-4xl space-y-6 p-6 md:p-8">
-      <header>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-          Character library
-        </p>
-        <h1 className="text-3xl font-bold">Kanji</h1>
-        <p className="mt-2 text-gray-500">
-          Learn kanji, explore their readings, and track your progress.
-        </p>
-      </header>
-      <div className="mt-3 flex items-center gap-3">
-        <label htmlFor="kanji-level" className="font-medium">
-          JLPT Level
-        </label>
-
-        <select
-          id="kanji-level"
-          value={level}
-          onChange={(event) =>
-            setLevel(event.target.value as "N5" | "N4" | "N3")
-          }
-          className="rounded-lg border bg-background px-3 py-2"
-        >
-          <option value="N5">N5 — Beginner</option>
-          <option value="N4">N4 — Elementary</option>
-          <option value="N3">N3 — Intermediate</option>
-        </select>
-      </div>
-
-      {kanji.length > 0 && (
-        <section className="rounded-xl border p-4">
-          <div className="flex justify-between gap-3 text-sm">
-            <span>Learning progress</span>
-            <span>
-              {learnedCount} / {kanji.length} learned
-            </span>
-          </div>
-
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-200">
-            <div
-              className="h-full rounded-full bg-emerald-700 transition-all"
-              style={{
-                width: `${
-                  kanji.length ? (learnedCount / kanji.length) * 100 : 0
-                }%`,
-              }}
-            />
-          </div>
-
-          <p className="mt-3 text-sm text-gray-500">
-            {learningCount} currently learning ·{" "}
-            {kanji.length - learnedCount - learningCount} not started
-          </p>
-        </section>
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
-
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {kanji.map((item) => (
-          <article key={item.id} className="space-y-4 rounded-xl border p-5">
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-5xl font-medium">{item.character}</h2>
-
-              <select
-                aria-label={`Progress for ${item.character}`}
-                value={item.status}
-                onChange={(event) =>
-                  updateStatus(
-                    item.id,
-                    event.target.value as KanjiEntry["status"],
-                  )
-                }
-                className="max-w-36 rounded-lg border bg-transparent px-2 py-2 text-sm"
-              >
-                <option value="Not started">Not started</option>
-                <option value="Learning">Learning</option>
-                <option value="Learned">Learned</option>
-              </select>
-            </div>
-
-            {!revealed || revealed !== item.id ? (
-              <button
-                className="w-full rounded-lg border px-4 py-3 font-medium hover:bg-gray-100"
-                onClick={() => setRevealed(item.id)}
-                aria-expanded={revealed === item.id}
-              >
-                Reveal answer
-              </button>
-            ) : (
-              <div className="space-y-4">
-                <div>
-                  <p className="text-lg font-semibold">{item.meaning}</p>
-                </div>
-
-                <div className="space-y-2 text-sm">
-                  <p>
-                    <span className="text-gray-500">On&apos;yomi: </span>
-                    {item.onyomi || "—"}
-                  </p>
-                  <p>
-                    <span className="text-gray-500">Kun&apos;yomi: </span>
-                    {item.kunyomi || "—"}
-                  </p>
-                </div>
-
-                {item.example && (
-                  <div className="rounded-lg bg-gray-100 p-4 text-gray-900">
-                    <p className="text-xl">{item.example}</p>
-                    {item.example_meaning && (
-                      <p className="mt-2 text-sm text-gray-600">
-                        {item.example_meaning}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </article>
-        ))}
-
-        {kanji.length === 0 && !error && (
-          <div className="rounded-xl border border-dashed p-8 text-center text-gray-600">
-            <p className="font-medium">No {level} kanji content yet.</p>
-            <p className="mt-1 text-sm">
-              There&apos;s no {level} kanji content available right now.
-            </p>
-          </div>
-        )}
+  if (loading) return <main className="page-shell"><p className="loading-state">Loading kanji...</p></main>;
+  const card=queue[index];
+  return <main className="page-shell study-shell">
+    <EditorialHeading eyebrow="Daily practice · spaced repetition" title="Kanji" description="Due reviews come first. Rate each character to schedule its next review." />
+    <label className="flex items-center gap-3 font-medium">JLPT Level<select value={level} onChange={e=>setLevel(e.target.value as "N5"|"N4"|"N3")} className="rounded-lg border bg-background px-3 py-2"><option>N5</option><option>N4</option><option>N3</option></select></label>
+    {progress && <p className="rounded-xl bg-gray-50 p-4 text-sm">New kanji today: {progress.newKanjiStudiedToday} / {progress.dailyNewKanjiLimit} · {progress.newKanjiRemaining} remaining. Due reviews do not use this allowance.</p>}
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    {!card ? <section className="surface-panel space-y-3 text-center"><h2 className="text-2xl font-bold">{queue.length ? "You’re all caught up for today!" : `No ${level} kanji content yet.`}</h2><p className="text-gray-500">{queue.length ? "There are no due reviews or new characters left within today’s allowance." : "Choose another level or add kanji content to get started."}</p></section> : <>
+      <div className="flex justify-between text-sm text-gray-500"><span>Card {index+1} of {queue.length}</span><span>{card.studyType === "due" ? "Due review" : "New kanji"}</span></div>
+      <div className="study-progress" role="progressbar" aria-label="Study session progress" aria-valuenow={index+1} aria-valuemin={0} aria-valuemax={queue.length}><div style={{width:`${((index+1)/queue.length)*100}%`}}/></div>
+      <section className="surface-panel space-y-6"><div className="study-prompt"><h2 lang="ja">{card.character}</h2></div>
+        {!revealed ? <button className="w-full rounded-lg bg-red-700 px-4 py-3 font-semibold text-white hover:bg-red-800" onClick={()=>setRevealed(true)}>Reveal answer</button> : <div className="study-answer space-y-5"><div className="rounded-lg bg-gray-100 p-5"><p className="text-xl font-semibold">{card.meaning}</p><p className="mt-3 text-sm"><span className="text-gray-500">On’yomi: </span>{card.onyomi || "—"}</p><p className="mt-1 text-sm"><span className="text-gray-500">Kun’yomi: </span>{card.kunyomi || "—"}</p>{card.example && <div className="mt-4 border-t pt-4"><p className="text-xl" lang="ja">{card.example}</p>{card.example_meaning && <p className="mt-1 text-sm text-gray-600">{card.example_meaning}</p>}</div>}</div><p className="text-center text-sm text-gray-500">How well did you remember this kanji?</p><div className="rating-grid grid grid-cols-2 gap-3 sm:grid-cols-4">{(["Again","Hard","Good","Very good"] as const).map(r=><button key={r} disabled={saving} onClick={()=>void rate(r)} className={`rating-${r === "Very good" ? "easy" : r.toLowerCase()} rounded-lg border px-4 py-3 font-medium disabled:opacity-50`}>{saving?"Saving...":r}</button>)}</div></div>}
       </section>
-    </main>
-  );
+    </>}
+  </main>;
 }

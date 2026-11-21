@@ -8,9 +8,11 @@ const navLinks = [
   { name: "Review", href: "/review", icon: "↻" },
   { name: "Vocabulary", href: "/vocabulary", icon: "あ" },
   { name: "Grammar", href: "/grammar", icon: "文" },
+  { name: "Workbook", href: "/workbook", icon: "✎" },
   { name: "Kanji", href: "/kanji", icon: "漢" },
   { name: "Assessment", href: "/assessment", icon: "✓" },
   { name: "Roadmap", href: "/roadmap", icon: "≡" },
+  { name: "Settings", href: "/settings", icon: "⚙" },
 ];
 
 export default function Navbar() {

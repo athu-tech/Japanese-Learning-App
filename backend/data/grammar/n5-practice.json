@@ -1,0 +1,38 @@
+[
+  {
+    "questionKey": "app-n5-l4-request",
+    "grammarId": "te-kudasai",
+    "lessonNumber": 4,
+    "prompt": "Which sentence politely asks someone to read a book?",
+    "choices": ["本を読んでください。", "本を読んでもいいです。", "本を読みませんでした。", "本を読みに行きます。"],
+    "correctChoice": "本を読んでください。",
+    "explanation": "The て-form followed by ください makes a polite request."
+  },
+  {
+    "questionKey": "app-n5-l5-sequence",
+    "grammarId": "te-kara",
+    "lessonNumber": 5,
+    "prompt": "Choose the sentence meaning “After eating, I studied.”",
+    "choices": ["食べてから勉強しました。", "食べながら勉強しました。", "食べてもいいです。", "食べたことがあります。"],
+    "correctChoice": "食べてから勉強しました。",
+    "explanation": "The て-form plus から places the second action after the first one."
+  },
+  {
+    "questionKey": "app-n5-l7-only",
+    "grammarId": "dake",
+    "lessonNumber": 7,
+    "prompt": "Which particle means “only” in “I drank only water”?",
+    "choices": ["水だけ飲みました。", "水も飲みました。", "水から飲みました。", "水より飲みました。"],
+    "correctChoice": "水だけ飲みました。",
+    "explanation": "だけ limits the statement to the noun before it: only water."
+  },
+  {
+    "questionKey": "app-n5-l8-demonstrative",
+    "grammarId": "kore-sore-are-dore",
+    "lessonNumber": 8,
+    "prompt": "You are holding a pen. Which word means “this one”?",
+    "choices": ["これ", "それ", "あれ", "どれ"],
+    "correctChoice": "これ",
+    "explanation": "これ refers to an item near the speaker, such as one the speaker is holding."
+  }
+]

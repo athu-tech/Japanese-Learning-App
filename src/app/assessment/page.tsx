@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EditorialHeading } from "../components/editorial";
 
-const API_URL = "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 type AssessmentQuestion = {
   id: string;
@@ -71,12 +72,14 @@ export default function AssessmentPage() {
   ]);
 
   if (loading) {
-    return <main className="p-6"><p className="loading-state">Loading assessment...</p></main>;
+    return <main className="page-shell"><p className="loading-state">Loading assessment...</p></main>;
   }
 
   if (error) {
-    return <main className="p-6">{error}</main>;
+    return <main className="page-shell"><p role="alert" className="alert-error">{error}</p></main>;
   }
+
+  if (questions.length === 0) return <main className="page-shell"><p className="empty-note">No assessment questions are available yet.</p></main>;
 
   const percentage = (score / questions.length) * 100;
 
@@ -96,14 +99,11 @@ export default function AssessmentPage() {
 
   if (currentIndex >= questions.length) {
     return (
-      <main className="mx-auto max-w-3xl p-6">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-          N5 knowledge check
-        </p>
-        <h1 className="text-3xl font-bold">Assessment complete</h1>
+      <main className="page-shell assessment-shell">
+        <EditorialHeading eyebrow="N5 knowledge check" title="Assessment complete" description="Use this short check to decide what to revisit next." />
 
         <div className="mt-6 space-y-4">
-          <div className="rounded-xl border p-5">
+          <div className="assessment-results rounded-xl border p-5">
             <p className="text-sm text-gray-500">Overall Score</p>
             <p className="mt-1 text-3xl font-bold">
               {score} / {questions.length}
@@ -139,31 +139,27 @@ export default function AssessmentPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <header className="mb-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-          N5 knowledge check
-        </p>
-        <div className="flex items-end justify-between gap-4">
-          <h1 className="text-3xl font-bold">Assessment</h1>
+      <main className="page-shell assessment-shell">
+      <EditorialHeading eyebrow="N5 knowledge check" title="Assessment">
+        <div className="assessment-heading-progress">
           <p className="text-sm text-gray-500">
             Question {currentIndex + 1} of {questions.length}
           </p>
-        </div>
-        <div
-          className="mt-4 h-1.5 overflow-hidden rounded-full bg-gray-200"
-          role="progressbar"
-          aria-label="Assessment progress"
-          aria-valuenow={currentIndex + 1}
-          aria-valuemin={1}
-          aria-valuemax={questions.length}
-        >
           <div
-            className="h-full rounded-full bg-red-700 transition-all"
-            style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
-          />
+            className="mt-4 h-1.5 overflow-hidden rounded-full bg-gray-200"
+            role="progressbar"
+            aria-label="Assessment progress"
+            aria-valuenow={currentIndex + 1}
+            aria-valuemin={1}
+            aria-valuemax={questions.length}
+          >
+            <div
+              className="h-full rounded-full bg-red-700 transition-all"
+              style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+            />
+          </div>
         </div>
-      </header>
+      </EditorialHeading>
 
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
         {currentQuestion.category}
@@ -177,7 +173,7 @@ export default function AssessmentPage() {
             key={option}
             onClick={() => setSelectedAnswer(option)}
             aria-pressed={selectedAnswer === option}
-            className={`w-full rounded-xl border p-4 text-left font-medium transition ${
+            className={`assessment-choice w-full rounded-xl border p-4 text-left font-medium transition ${
               selectedAnswer === option
                 ? "border-red-700 bg-red-50 text-gray-900"
                 : "border-gray-200 bg-white text-gray-800 hover:border-red-300 hover:bg-red-50"

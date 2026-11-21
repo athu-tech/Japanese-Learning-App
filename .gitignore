@@ -23,6 +23,11 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
+*.crt
+.pgpass
 
 # debug
 npm-debug.log*
@@ -45,6 +50,20 @@ yarn-error.log*
 
 # Local database and logs
 *.log
+*.dump
+*.pgdump
+*.backup
+*.bak
+*.sql.gz
+*.sql.xz
+*.sql.zst
+*-dump.sql
+*-backup.sql
+/dump.sql
+/backup.sql
+/db-dumps/
+/database-dumps/
+/backups/
 
 # vercel
 .vercel

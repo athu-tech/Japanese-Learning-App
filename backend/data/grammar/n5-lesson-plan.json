@@ -1,0 +1,50 @@
+[
+  {
+    "lessonNumber": 1,
+    "title": "Particles and connecting ideas",
+    "description": "Learn how particles mark topics, subjects, objects, relationships, and lists.",
+    "grammarIds": ["wa", "ga-subject", "o", "mo", "no", "to-and", "to-with", "ya", "ka-or", "ga-but"]
+  },
+  {
+    "lessonNumber": 2,
+    "title": "Time, places, and direction",
+    "description": "Use particles for time, destinations, locations, routes, and ways of doing things.",
+    "grammarIds": ["ni-time", "ni-destination", "ni-location", "ni-indirect-object", "ni-frequency", "e", "de-place", "de-means", "kara-from", "made", "goro", "kurai-gurai"]
+  },
+  {
+    "lessonNumber": 3,
+    "title": "Polite and plain statements",
+    "description": "Build questions and statements, and use common polite and plain verb forms.",
+    "grammarIds": ["ka-question", "ne", "yo", "desu", "da", "de-wa-arimasen-ja-nai", "deshita", "masu", "masen", "mashita", "masen-deshita", "nai", "ta", "mashou", "mashou-ka", "masen-ka", "deshou"]
+  },
+  {
+    "lessonNumber": 4,
+    "title": "Requests, wishes, and obligations",
+    "description": "Ask for things, describe what you want, and express permission or obligation.",
+    "grammarIds": ["tai", "ga-hoshii", "o-kudasai", "te-kudasai", "naide-kudasai", "te-mo-ii", "te-wa-ikenai", "nakereba-naranai-nakute-wa-ikenai", "nakute-mo-ii"]
+  },
+  {
+    "lessonNumber": 5,
+    "title": "Actions in sequence and over time",
+    "description": "Connect actions, describe ongoing activity, and talk about order and experience.",
+    "grammarIds": ["te-iru", "te", "te-kara", "tari-tari-suru", "ta-koto-ga-aru", "mae-ni", "ato-de", "nagara", "ni-iku"]
+  },
+  {
+    "lessonNumber": 6,
+    "title": "Preferences, reasons, and change",
+    "description": "Talk about likes and abilities, give reasons, and describe changes or choices.",
+    "grammarIds": ["ga-suki-ga-kirai", "ga-jouzu-ga-heta", "ga-aru-ga-iru", "kara-reason", "ku-naru-ni-naru", "ni-suru"]
+  },
+  {
+    "lessonNumber": 7,
+    "title": "Amount, emphasis, and negatives",
+    "description": "Express what has or has not happened, and describe amounts and emphasis.",
+    "grammarIds": ["mada-te-inai", "mou-ta", "amari-nai", "zenzen-nai", "dake", "nani-mo-nai-dare-mo-nai", "nani-ka-dare-ka-doko-ka"]
+  },
+  {
+    "lessonNumber": 8,
+    "title": "Demonstratives, descriptions, and comparisons",
+    "description": "Point to people and things, describe them, and compare choices.",
+    "grammarIds": ["yori", "no-hou-ga-yori", "to-to-dochira-ga", "no-naka-de-ga-ichiban", "kore-sore-are-dore", "kono-sono-ano-dono", "koko-soko-asoko-doko", "ku-nai-katta-ku-nakatta", "na-na-adjective", "kute-de", "to-iu-named"]
+  }
+]

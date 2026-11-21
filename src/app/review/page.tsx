@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EditorialHeading } from "../components/editorial";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -105,7 +106,7 @@ export default function Review() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-8">
+      <main className="page-shell study-shell">
         <p className="loading-state">Loading review cards...</p>
       </main>
     );
@@ -113,7 +114,7 @@ export default function Review() {
 
   if (error && cards.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-8">
+      <main className="page-shell study-shell">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
           Spaced repetition
         </p>
@@ -131,7 +132,7 @@ export default function Review() {
 
   if (cards.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12 text-center">
+      <main className="page-shell study-shell text-center">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
           Spaced repetition
         </p>
@@ -152,35 +153,25 @@ export default function Review() {
   const currentCard = cards[0];
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-            Spaced repetition
-          </p>
-          <h1 className="text-3xl font-bold text-gray-900">Review</h1>
-          <p className="mt-2 text-gray-600">
-            Focus on remembering, not just recognizing.
-          </p>
-        </div>
-
-        <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-800">
+    <main className="page-shell study-shell">
+      <EditorialHeading eyebrow="Spaced repetition" title="Review" description="Focus on remembering, not just recognizing.">
+        <span className="rounded-full border px-3 py-1 text-sm font-medium">
           {cards.length} remaining
         </span>
-      </div>
+      </EditorialHeading>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-10">
-        <div className="flex min-h-64 flex-col items-center justify-center text-center">
+      <section className="surface-panel">
+        <div className="study-prompt">
           <p className="mb-5 text-sm text-gray-500">
             What does this word mean?
           </p>
 
-          <h2 className="text-5xl font-bold text-gray-900">
+          <h2 className="japanese-type text-5xl font-bold text-gray-900" lang="ja">
             {currentCard.word}
           </h2>
 
           {revealed && (
-            <div className="mt-6 space-y-3">
+            <div className="study-answer mt-6 space-y-3">
               {currentCard.reading && (
                 <p className="text-xl text-red-700">{currentCard.reading}</p>
               )}
@@ -223,13 +214,13 @@ export default function Review() {
               How well did you remember?
             </p>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rating-grid grid grid-cols-2 gap-3 sm:grid-cols-4">
               {ratings.map((rating) => (
                 <button
                   key={rating}
                   disabled={saving}
                   onClick={() => void submitRating(rating)}
-                  className="rounded-xl border border-gray-200 px-3 py-3 font-medium text-gray-800 transition hover:border-red-400 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={`rating-${rating === "Very good" ? "easy" : rating.toLowerCase()} rounded-xl border px-3 py-3 font-medium disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   {saving ? "Saving..." : rating}
                 </button>
